@@ -450,7 +450,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" /></svg>Watch film
               <span>0:40</span>
             </button>
-            <a class="inline" href="scene/?v=32"
+            <a class="inline" href="scene/?v=33"
               >Explore in 3D <svg aria-hidden="true"><use href="#out" /></svg
             ></a>
           </div>
@@ -529,6 +529,7 @@
       let returnTo,
         timer,
         buffering,
+        failover,
         resumeOnReturn = false,
         token = 0;
       function wake() {
@@ -539,6 +540,7 @@
       }
       function clearNotice() {
         clearTimeout(buffering);
+        clearTimeout(failover);
         notice.hidden = true;
       }
       function waitForFilm() {
@@ -546,9 +548,22 @@
         if (viewer.hidden) return;
         buffering = setTimeout(() => {
           if (viewer.hidden || player.readyState >= 3 || player.error) return;
+          if (!player.paused && !player.src.includes('cinema-720')) {
+            failover = setTimeout(() => {
+              if (!viewer.hidden && !player.paused && player.readyState < 3) lighterFilm();
+            }, 2400);
+          }
           notice.textContent = 'Buffering…';
           notice.hidden = false;
         }, 650);
+      }
+      function lighterFilm() {
+        if (player.src.includes('cinema-720')) return unavailable();
+        const at = player.currentTime;
+        clearNotice();
+        player.src = 'scene/cinema-720.mp4?v=33';
+        player.currentTime = at;
+        playFilm();
       }
       function unavailable() {
         clearNotice();
@@ -574,7 +589,7 @@
         const current = ++token;
         player.play().catch((e) => {
           if (viewer.hidden || current !== token || e.name === 'AbortError') return;
-          if (player.error) unavailable();
+          if (player.error) lighterFilm();
           else {
             clearNotice();
             wake();
@@ -604,7 +619,7 @@
       player.onplaying = player.oncanplay = clearNotice;
       player.onwaiting = player.onseeking = waitForFilm;
       player.onerror = () => {
-        if (!viewer.hidden) unavailable();
+        if (!viewer.hidden) lighterFilm();
       };
       viewer.onpointermove = viewer.onpointerdown = player.onplay = player.onpause = wake;
       document.addEventListener('visibilitychange', () => {
