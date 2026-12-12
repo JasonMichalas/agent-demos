@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020708">
+<meta name="description" content="A white moth approaches a living eye. Look closely at its reflection. A 90-second Three.js film.">
+<meta property="og:title" content="THE EYE">
+<meta property="og:type" content="video.other">
+<meta property="og:image" content="https://jasonmichalas.github.io/agent-demos/prompts/the-eye/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>THE EYE — A Three.js short film</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'%3E%3Ccircle cx='28' cy='28' r='25' fill='%237ddbbf'/%3E%3Ccircle cx='28' cy='28' r='15'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{background:#010405;color:#f9fff9;overscroll-behavior:none;height:100%;margin:0}body{font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{position:relative;width:100%;height:100dvh;overflow:hidden;background:black;isolation:isolate;--pad:clamp(16px,3.8vw,60px);--iris:#9ae5d0}
+video,.veil,.welcome{position:absolute;inset:0;width:100%;height:100%}video{display:block;object-fit:contain;touch-action:manipulation}.veil{pointer-events:none;background:linear-gradient(to top,#010405f7,transparent 24%),linear-gradient(to bottom,#0104059d,transparent 21%)}button,select,a,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button,select{border:0;background:transparent;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:40px;padding:0 6px}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}button:hover,select:hover,a:hover{color:var(--iris)}:focus-visible{outline:2px solid var(--iris);outline-offset:3px}a{text-decoration:none}a svg{width:16px;height:16px}
+header,footer{position:absolute;left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));text-shadow:0 1px 5px #000}header{top:max(18px,4.7vh,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between}h1{font:400 clamp(18px,1.9vw,35px)/1 Georgia,serif;letter-spacing:.33em;margin:0}header a{display:flex;align-items:center;gap:7px;letter-spacing:.04em;font-size:13px}
+footer{bottom:max(15px,3.4vh,env(safe-area-inset-bottom))}nav{display:flex;align-items:center;gap:6px}.space{flex:1}nav span{font-size:13px;letter-spacing:.04em;font-variant-numeric:tabular-nums}nav small{opacity:.62;font-size:inherit}select{font-size:13px;font-weight:600;letter-spacing:.03em}option{background:#061319;color:white}input{margin:0;accent-color:var(--iris);width:80px;height:24px}
+#position{width:100%;appearance:none;display:block;--amount:0%;background:linear-gradient(to right,var(--iris) var(--amount),#fff5 var(--amount)) no-repeat center / 100% 3px}#position::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:100%;background:#fff}#position::-moz-range-thumb{width:10px;height:10px;border:none;border-radius:100%;background:#fff}
+.welcome{display:grid;place-items:center;pointer-events:none}.welcome button{pointer-events:auto;border-radius:50%;width:clamp(68px,8vw,106px);aspect-ratio:1;border:1px solid #fff9;background:rgba(1,14,16,.47);box-shadow:0 2px 50px #0103054d;transition:.24s}.welcome button:hover{border-color:white;transform:scale(1.05);background:#040d10ab}.welcome svg{width:37%;height:37%;transform:translateX(5%)}[hidden]{display:none!important}.playing .welcome,.playing #playIcon,.playing.idle .chrome,main:not(.playing) #pauseIcon,main:not(.muted) #offIcon,.muted #onIcon{opacity:0;pointer-events:none;visibility:hidden}.chrome,.welcome{transition:opacity .28s,visibility .28s}.playing.idle{cursor:none}
+#status{position:absolute;left:50%;transform:translateX(-50%);bottom:24%;background:#021113df;padding:.7em 1.15em;border-radius:24px;width:max-content;max-width:90%;text-align:center}
+@media(max-width:620px){#volume{display:none}header{top:max(23px,env(safe-area-inset-top))}nav{gap:0}nav span,select{font-size:12px}#position{margin-bottom:2px}h1{font-size:19px}header a{font-size:12px}}
+@media(max-height:500px){header{top:15px}footer{bottom:6px}.veil{background:linear-gradient(to top,#000c,transparent 33%)}}
+</style></head>
+<body>
+<main id="viewer" aria-label="THE EYE film player">
+<video id="film" playsinline preload="none" poster="cover.jpg" controls></video>
+<div class="chrome veil"></div>
+<header class="chrome"><h1>THE EYE</h1><a href="https://github.com/JasonMichalas/agent-demos/tree/main/prompts/the-eye" target="_blank" rel="noopener">Prompt &amp; source <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
+<div class="welcome"><button id="watch" aria-label="Play with sound"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3 21 12 5 21Z"/></svg></button></div>
+<div role="status" id="status" hidden></div>
+<footer class="chrome">
+<input id="position" type="range" min="0" max="90" value="0" step=".01" aria-label="Seek">
+<nav>
+<button id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path id="playIcon" fill="currentColor" d="M6 4 20 12 6 20Z"/><path id="pauseIcon" stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+<span id="clock">0:00 <small>/ 1:30</small></span><i class="space"></i>
+<button id="mute" aria-label="Mute" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="onIcon" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path id="offIcon" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+<input id="volume" type="range" min="0" max="1" value=".91" step=".01" aria-label="Volume">
+<select id="quality" title="Video quality" aria-label="Video quality"><option value="4K">2160p · 4K</option><option value="1080p">1080p</option></select>
+<button id="wide" title="Fullscreen (F)" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav></footer></main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),v=$('film'),m=$('viewer'),bar=$('position'),quality=$('quality');
+const host=location.protocol==='file:'?'':'https://github.com/JasonMichalas/agent-demos/releases/download/the-eye-v1/';
+const source=q=>host+'THE_EYE_'+q+'.mp4';
+v.controls=false;v.volume=.91;
+let timer=0,spin=0,requested=0,resume=false,scrub=false,pending=false;
+function status(msg=''){$('status').textContent=msg;$('status').hidden=!msg}
+function wake(){clearTimeout(timer);m.classList.remove('idle');if(!v.paused&&!pending)timer=setTimeout(()=>{if(!scrub&&document.activeElement!==quality)m.classList.add('idle')},2600)}
+function show(t){
+ const s=Math.floor(Math.min(90,t||0));bar.value=t||0;bar.style.setProperty('--amount',Math.min(100,t/90*100)+'%');
+ $('clock').innerHTML=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' <small>/ 1:30</small>'
+}
+function playNow(){v.play().catch(e=>{if(e.name!=='AbortError'){status('Press play to continue.');m.classList.remove('playing')}})}
+function toggle(){if(v.paused){if(v.ended)v.currentTime=0;playNow()}else v.pause();wake()}
+function sound(){
+ const muted=v.muted||!v.volume;m.classList.toggle('muted',muted);$('volume').value=muted?0:v.volume;
+ $('mute').setAttribute('aria-label',muted?'Unmute':'Mute')
+}
+function mute(){if(!v.volume){v.volume=.8;v.muted=false}else v.muted=!v.muted;sound()}
+function view(){
+ if(document.fullscreenElement)document.exitFullscreen();else if(m.requestFullscreen)m.requestFullscreen().catch(()=>v.webkitEnterFullscreen?.());else v.webkitEnterFullscreen?.()
+}
+v.src=source(quality.value);
+quality.onchange=()=>{
+ requested=scrub||pending?Number(bar.value):v.currentTime;resume=pending?resume:!v.paused;pending=true;
+ quality.blur();v.pause();v.src=source(quality.value);v.load();status('Loading '+quality.selectedOptions[0].text+'…');
+ if(resume)playNow();wake()
+};
+v.onloadedmetadata=()=>{
+ if(!pending)return;
+ v.currentTime=Math.min(requested,89.98);pending=false;if(resume)playNow();show(requested)
+};
+v.onwaiting=()=>{clearTimeout(spin);spin=setTimeout(()=>{if(v.readyState<3&&!v.error)status('Buffering…')},560)};
+v.oncanplay=()=>{clearTimeout(spin);status()};
+v.onplaying=()=>{status();wake()};
+v.onplay=()=>{m.classList.add('playing');$('play').setAttribute('aria-label','Pause');wake()};
+v.onpause=()=>{m.classList.remove('playing');$('play').setAttribute('aria-label','Play');wake()};
+v.onerror=()=>{pending=false;clearTimeout(spin);status('Playback unavailable. Try the other quality or open the source link.')};
+v.ontimeupdate=()=>{if(!scrub&&!pending)show(v.currentTime)};
+v.onvolumechange=sound;
+bar.oninput=()=>{scrub=true;show(+bar.value)};
+bar.onchange=()=>{scrub=false;requested=+bar.value;if(v.readyState)v.currentTime=requested;else {pending=true;resume=!v.paused;v.load()}wake()};
+$('volume').oninput=e=>{v.volume=Number(e.target.value);v.muted=!v.volume};
+$('play').onclick=$('watch').onclick=toggle;
+$('mute').onclick=mute;$('wide').onclick=view;
+v.onclick=()=>{if(matchMedia('(pointer:coarse)').matches&&!v.paused)wake();else toggle()};
+m.onpointermove=wake;m.onfocusin=wake;quality.onblur=wake;
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input'))return;
+ const k=e.key.toLowerCase();if(k===' '&&e.target.matches('button'))return;
+ if(k===' '||k==='k'){e.preventDefault();toggle()}else if(k==='m')mute();else if(k==='f')view();
+ else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();v.currentTime=Math.max(0,Math.min(90,v.currentTime+(k==='arrowleft'?-5:5)))}
+ wake()
+});
+sound()
+</script></body></html>
