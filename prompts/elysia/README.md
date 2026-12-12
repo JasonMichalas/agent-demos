@@ -18,8 +18,8 @@ In this cut the dolphins leave faint ripples across the lagoon. The new arrangem
 
 - **[4K film](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3.1/Elysia_III_4K30.mp4)** · 40 seconds, 3840 × 2160, 30 fps, 49.97 Mbps, H.264 and stereo AAC.
 - **[1080p film](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3.1/Elysia_III_X_1080p30.mp4)** · Same flight, downsampled from the four-sample 4K render.
-- **[Interactive scene](https://jasonmichalas.github.io/agent-demos/prompts/elysia/scene/)** · Select **Play with sound** for the scored flight. Mute and unmute without losing your place. Choose **Explore** to jump to a landmark. Drag to look, use WASD to fly and Q or E for height. On touchscreens, pinch to move.
-- **[Source](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3.1/Elysia_III_Source.zip)** · Procedural geometry, shaders, score, render scripts and build notes.
+- **[Interactive scene](https://jasonmichalas.github.io/agent-demos/prompts/elysia/scene/)** · Select **Play with sound** for the scored flight. Mute and unmute without losing your place. Choose **Explore** to jump to a landmark. Drag to look, use WASD or the scroll wheel to fly, and press Q or E to change height. On touchscreens, pinch to move. Explore reduces detail in distant meshes and reflections to keep the camera responsive.
+- **[Source](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3.1/Elysia_III_Explore_Source.zip)** · Updated Explore controls, procedural geometry, shaders, score, render scripts and build notes.
 - **[Stills](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3.1/Elysia_III_Stills.zip)** · Five 4K frames rendered with nine spatial samples each.
 
 The scene uses [Three.js](../../THREE-LICENSE.txt), CC0 textures and sky from [Poly Haven](https://polyhaven.com/license), and CC0 instrument recordings from [Versilian Studios](https://versilian-studios.com/vsco-community/). The source package lists the individual assets.
