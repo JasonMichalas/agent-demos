@@ -26,13 +26,12 @@ const cupVS=ink.replace("fwidth(d)",".001")+cupMath+`
 varying vec3 P,N;varying vec2 id;
 uniform float edge;
 vec3 surface(float a,float v){
- if(edge<.5)return wall(a,v);
  vec3 pt=wall(a,1.);
  float angle=v*TAU;
  vec3 side=unit(wall(a+.0003,1.)-wall(a-.0003,1.));
  vec3 nr=unit(cross(side,vec3(0.,1.,0.)));
  float radius=.032*(1.+.39*sin(13.*a)+.15*ripple(a));
- return pt+radius*(nr*cos(angle)+cross(nr,side)*sin(angle));
+ return edge<.5 ? wall(a,v) : pt+radius*(nr*cos(angle)+cross(nr,side)*sin(angle));
 }
 void main(){
  float a=(uv.x-.5)*TAU,v=edge<.5?uv.y*1.36-.36:uv.y;

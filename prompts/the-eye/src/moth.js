@@ -75,7 +75,7 @@ for(let s of [1,-1]){
  }
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();geomScene(g,cream,mothRig);
 }
-function articulate(phase,settle,stretch=1,illum=.49){
+function articulate(phase,settle,stretch=1,illum=.49,weight=0,mirror=false){
  for(let f of feathers){
   let wave=phase-(f.rear?.118:0)+f.s*.047;
   f.beat=.70+.48*sin(wave)+.08*sin(wave*2.)+(f.rear?-.09:.045)+.24*settle;
@@ -89,11 +89,16 @@ function articulate(phase,settle,stretch=1,illum=.49){
    let x=s*(.101+.038*(i===1?2:i));
    let z=[-.396,.027,.316][i]+(s<0?.045:0);
    let footY=-.178-ext+.05*settle+(front?0:.036+.014*i);
-   let heel=V(x*1.14,footY+.026+.033*(1.-settle),z+.035);
+   // Conform the other feet to the spherical cornea as the insect settles.
+   const radius=2.85/mothSize, radius2=(x-footX)**2+(z-footZ)**2;
+   let ground=-(radius-Math.sqrt(radius*radius-radius2));
+   let contact=-.178-ext+.05*settle+(mirror?-ground:ground);
+   footY=mix(footY,contact,weight);
+   let heel=V(x*1.14,footY+.033+.04*(1.-weight),z+.035);
    let toe=V(x,footY,z);
    let points=[V(s*.046,-.034,-.14+.11*i),V(x*.89,-.067+.04*settle,-.242+.264*i),
-   heel,V(x*.99,footY+.008,z+.012),toe,V(x*.91,footY+.007,z-(front?.054:.024))];
-   for(let j=0;j<5;j++){placeStick(segments[j],points[j],points[j+1],[.014,.011,.007,.008,.006][j]);if(j<4)joints[j].position.copy(points[j])}
+   heel,V(x*.99,footY+.008,z+.012),toe,V(x*.91,footY+.008-.005*weight,z-(front?.042:.024))];
+   for(let j=0;j<5;j++){placeStick(segments[j],points[j],points[j+1],[.015,.012,.008,.009,.0065][j]);if(j<4)joints[j].position.copy(points[j])}
  }
 }
 function markWorld(){

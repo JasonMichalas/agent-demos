@@ -8,7 +8,7 @@ try {
  await p.goto(pathToFileURL(path.resolve('index.html')).href+'?render');
  await p.waitForFunction(()=>window.renderFrame,{}, {timeout:30000});
  const w=+(process.argv[2]||960),ts=process.argv[3].split(',').map(Number),s=+(process.argv[4]||1);
- await p.evaluate(w=>resizeFilm(w,Math.round(w*9/16)),w);
+ await p.evaluate(w=>resizeFilm(w,Math.round(w*27/64)),w);
  fs.mkdirSync('qa',{recursive:true});
  for(let t of ts){
   let start=Date.now();

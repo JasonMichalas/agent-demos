@@ -196,7 +196,7 @@ vec3 scales(vec2 p,float turn){
  return c;
 }
 void main(){
- vec2 q=coord();
+ vec2 q=coord()*liveView.z+liveView.xy;
  float lift=sg((sec-51.74)/1.47);
  float shift=sg((sec-52.)/2.);
  float time=sec-52.;

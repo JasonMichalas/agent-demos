@@ -167,7 +167,7 @@ void main(){
  float close=sg((t-10.14)/2.36);
  float cx=(1.-sg((t-5.37)/2.07))*-1.62+sg((t-9.17)/1.74)*3.34+offset;
  float beat=.5+.5*cos((t-7.55)*3.48);
- vec2 q=rot(.061*cos(.9*t)*(1.-align)+close*.38)*coord();
+ vec2 q=rot(.061*cos(.9*t)*(1.-align)+close*.38)*(coord()*liveView.z+liveView.xy);
  q.y+=.12*close*(q.x*q.x-1.);
  q.y/=(1.-.989*close);
  float rise=sg((t-.05)/2.64);

@@ -1,16 +1,20 @@
 # Rendering THE EYE
 
-Use Node.js 22 or newer and Chrome with hardware WebGL 2. Run these commands from this directory. The offline render path was built for Windows with an NVIDIA GPU and FFmpeg including h264_nvenc, CUDA decoding, zscale and libx264. Have ffmpeg and ffprobe on PATH. The soundtrack uses Python 3, NumPy and SciPy.
+Use Node.js 22 or newer and Chrome with hardware WebGL 2. Run these commands from this directory. The offline render path was built for Windows with an NVIDIA GPU and FFmpeg including h264_nvenc, hevc_nvenc, CUDA decoding, scale_cuda and libx264. Have ffmpeg and ffprobe on PATH. The soundtrack uses Python 3, NumPy and SciPy.
 
 ## Preview
 
 ```sh
 npm ci
 node build.cjs
+node live.cjs
+node still.cjs 5120 3.86666667 4
 node preview.cjs 1280 2.85,7.9,17.1,23.85,46.84,69.2 4
 ```
 
 Open the generated index.html inside this directory for the live, silent WebGL preview. The player in the parent directory is the scored film. Preview stills go into qa. The three arguments are width, seconds and samples per frame. Use 1, 2 or 4 samples for previews.
+
+The live build produces world.js. Copy it into the parent directory after editing the scenes or explore.js. The parent player opens that bundle only when someone chooses Explore. The still command writes an ultrawide PNG into qa.
 
 ## Music
 
@@ -31,14 +35,17 @@ node finish.cjs takes film score.m4a
 node quality.cjs film audit
 ```
 
-The render uses local temporary groups of raw 4K frames in the spool directory. Keep several gigabytes free for these in addition to the video files. Each pair of 120-frame takes is verified before the next checkpoint. Rerunning the same command skips completed takes. Use a fresh directory after changing the scene. The last take holds 60 frames. Use four samples for the delivery render.
+The renderer launches Chrome with a fresh temporary profile in takes/spool. Playwright serves the preview to this profile using a local route. Each group of 120 frames goes to the browser’s private file system as two interleaved sets of raw 5120 × 2160 YUV frames. Encoding and the next render overlap, so allow at least 10 GB of free space for temporary data plus space for the takes and final files. Use the same command to resume completed takes. Start a fresh directory after changing scene code. The last take holds 60 frames. Use four samples for delivery.
 
-The finish step joins the takes without re-encoding 4K. It adds the score and generates a separate 1080p stream. To play locally, place copies of the parent folder’s index.html and cover.jpg inside the film output folder alongside THE_EYE_4K.mp4 and THE_EYE_1080p.mp4.
+The encoder makes a 5120 × 2160 HEVC master and two native center crops in H.264 at 3840 × 2160. The clean crop omits the final luminance treatment. The finish step assembles all three without re-encoding, adds the score and generates a separate 2560 × 1080 H.264 viewing copy from the HEVC master.
+
+For local playback, copy the parent folder’s index.html, world.js, score.m4a and cover.jpg alongside THE_EYE_4K.mp4 and THE_EYE_Wide_1080p.mp4 and open that index.html from disk. On GitHub Pages the player uses the films from the v2 release.
 
 The quality script generates temporary A/B samples at 1080p, 720p, 400p and 360p. These are local simulations. Distribution services control their own encodes.
 
 ## Files
 
+- explore.js handles the seven live scenes, touch, keyboard and camera controls. live.cjs builds the on-demand viewer.
 - core.js holds the camera, shader and scene utilities. render.js does spatial sampling, the luminance pass, and BT.709 planar conversion.
 - moth.js and wing.js build the animal and the three markings. landing.js controls the external clock. vision.js defines the optics.
 - water.js, crown.js and rain.js cover the water, the splash and the droplets. field.js arranges frozen wings along curved rows on the larger wing.

@@ -88,11 +88,11 @@ if(!renderOnly){
 // For offline export pack 4:2:0 BT.709 directly on the GPU. Each RGBA group
 // carries four consecutive bytes. Reading a framebuffer avoids recording a
 // display and avoids any default conversion performed by a browser video codec.
-const output8=new T.WebGLRenderTarget(3840,2160,{depthBuffer:false});
-const packedYUV=new T.WebGLRenderTarget(3840,810,{depthBuffer:false});
+const output8=new T.WebGLRenderTarget(5120,2160,{depthBuffer:false});
+const packedYUV=new T.WebGLRenderTarget(5120,810,{depthBuffer:false});
 const pack420=quad(`
 vec3 chroma(ivec2 p){
- vec2 uv=vec2(p*2+ivec2(1))/vec2(3840.,2160.);
+ vec2 uv=vec2(p*2+ivec2(1))/vec2(5120.,2160.);
  uv.y=1.-uv.y;
  vec3 c=texture2D(gate,uv).rgb;
  return c-dot(c,vec3(.2126,.7152,.0722));
@@ -100,16 +100,16 @@ vec3 chroma(ivec2 p){
 float Y709(ivec2 uv){return dot(texelFetch(gate,uv,0).rgb,vec3(.2126,.7152,.0722));}
 void main(){
  ivec2 ij=ivec2(gl_FragCoord.xy);
- int idx=ij.y*3840+ij.x;
- if(idx<2073600){
-    ivec2 p=ivec2(4*(idx%960),2159-idx/960);
+ int idx=ij.y*5120+ij.x;
+ if(idx<2764800){
+    ivec2 p=ivec2(4*(idx%1280),2159-idx/1280);
     vec4 y=vec4(Y709(p),Y709(p+ivec2(1,0)),Y709(p+ivec2(2,0)),Y709(p+ivec2(3,0)));
     gl_FragColor=(16.+219.*y)/255.;
  }else{
-    int k=(idx-2073600)%518400;
-    ivec2 p=ivec2(4*(k%480),k/480);
+    int k=(idx-2764800)%691200;
+    ivec2 p=ivec2(4*(k%640),k/640);
     vec3 a=chroma(p),b=chroma(p+ivec2(1,0)),c=chroma(p+ivec2(2,0)),d=chroma(p+ivec2(3,0));
-    vec4 val=idx>=2592000?vec4(a.r,b.r,c.r,d.r)/1.5748:vec4(a.b,b.b,c.b,d.b)/1.8556;
+    vec4 val=idx>=3456000?vec4(a.r,b.r,c.r,d.r)/1.5748:vec4(a.b,b.b,c.b,d.b)/1.8556;
     gl_FragColor=(128.+224.*val)/255.;
  }
 }`);
@@ -117,8 +117,8 @@ window.capture420=(frame,clean)=>{
  if(!clean)shoot(frame/30,window.samples,false,output8);
  else composite(accum.texture,true,output8);
  textured(pack420,output8,packedYUV);
- const bytes=new Uint8Array(3840*810*4);
- renderer.readRenderTargetPixels(packedYUV,0,0,3840,810,bytes);
+ const bytes=new Uint8Array(5120*810*4);
+ renderer.readRenderTargetPixels(packedYUV,0,0,5120,810,bytes);
  return bytes;
 };
 

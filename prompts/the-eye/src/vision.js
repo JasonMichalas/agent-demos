@@ -1,6 +1,6 @@
 // A cylindrical micro-relief atlas is computed once at load time. Each pixel
 // stores height, tissue density, pigment and a second layer of loose fibers.
-const atlas=new T.WebGLRenderTarget(8192,1536,{type:T.HalfFloatType,depthBuffer:false,
+const atlas=new T.WebGLRenderTarget(touring?4096:8192,touring?896:1536,{type:T.HalfFloatType,depthBuffer:false,
  minFilter:T.LinearMipMapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,wrapS:T.RepeatWrapping});
 const stroma=quad(`
 vec3 strand(float u,float r,float n0,float salt){
@@ -170,14 +170,23 @@ void main(){
    float water=0.,press=0.;
    for(int i=0;i<2;i++){
     float m=i==0?motion:life.w;
-    float rad=.014+sqrt(max(.0,m))*.44;
+    float rad=.006+.51*(1.-exp(-max(.0,m)*1.57));
     float diff=rr-rad;
-    float amp=smoothstep(.0,.035,m)*(1.-smoothstep(.15,1.8,m));
-    water+=amp*(peak(diff*54.)-.48*peak((diff-.031)*46.)+.37*peak((diff+.048)*61.));
+    float amp=smoothstep(.0,.094,m)*(1.-smoothstep(.18,1.45,m));
+    water+=amp*(peak(diff*92.)-.34*peak((diff-.024)*81.)+.27*peak((diff+.041)*108.));
     press+=amp*peak(rr*23.);
    }
-   vec2 p=uv+cn*(1.+mem*2.)+uv*(water*.12+press*.42)+vec2(.071*mem+.057*lip,.016*lip);
-   vec3 N=unit(ns+vec3(uv.x,0.,-uv.y)*(water*.42+press*.78)+vec3( .46*lip,0.,0.));
+   if(hand.w>0.){
+    float age=hand.z;
+    vec2 h=q-hand.xy;
+    float k=length(h)-.78*age;
+    float pulse=smoothstep(.0,.052,age)*(1.-smoothstep(.15,1.76,age));
+    float l=pulse*(peak(k*63.)-.48*peak((k-.034)*51.)+.31*peak((k+.064)*60.));
+    water+=l;
+    cn+=h*.058*l;
+   }
+   vec2 p=uv+cn*(1.+mem*2.)+uv*(water*.031+press*.154)+vec2(.071*mem+.057*lip,.016*lip);
+   vec3 N=unit(ns+vec3(uv.x,0.,-uv.y)*(water*.136+press*.41)+vec3( .46*lip,0.,0.));
    vec3 refr=refract(ray,N,1./1.337);
    vec2 dip=vec2(refr.x,-refr.z);
    vec2 under=(p+dip*.139-focus.xy)*vec2(.981,1.016);
@@ -194,7 +203,7 @@ void main(){
      }
      base*=.49+.51*smoothstep(-.007,.191,-dis);
      float occlude=hill((q-blink.zw)*vec2(2.9,5.));
-     base*=1.-.44*occlude;
+     base*=1.-.42*occlude;
      if(hole<.03&&descent>0.){
        vec2 flow=under*.036*(1.-descent);
        base=mix(base,texture2D(gate,v+flow).rgb,descent*(1.-smoothstep(-.02,.002,hole)));
@@ -213,21 +222,21 @@ void main(){
      sky+=env*(.05+.22*fres);
      sky+=vec3(.58,.8,.82)*peak((dis+.014)*124.)*(.44+.51*cos(6.*x+1.));
      sky+=vec3(.43,.64,.65)*peak(rr*4.)*max(0.,1.-dotV*2.9)*.35;
-     sky+=vec3(.37,.69,.66)*max(.0,water)*(.59+.39*sin(13.*atan(q.y,q.x)));
-     sky+=vec3(1.53,.91,.33)*press*.81;
+     sky+=vec3(.37,.69,.66)*max(.0,water)*(.57+.27*sin(4.*atan(q.y,q.x)));
+     sky+=vec3(1.25,.84,.42)*press*.57;
      sky*=.28+.72*smoothstep(.0,.05,-dis);
      base=mix(base,base*.71+vec3(.148,.32,.31)*(.65+.45*f),mem);
      base+=sky*(1.-descent);
      float latch=peak((x+.93)*5.5)*peak((uv.y-mid)*93.)*(1.-smoothstep(.0,.44,open));
      base+=vec3(.76,.985,.81)*latch;
-     float trace=smoothstep(82.65,83.,sec)*(1.-smoothstep(83.,83.71,sec));
-     float echo=peak((uv.y+.231)*26.)*peak((x+.103)*5.2);
-     base+=trace*echo*vec3(.43,.39,.31)*power(.5+.5*cos(x*241.+uv.y*70.),2.3);
-     base+=vec3(.5,.8,.77)*lip*.53+vec3(.67,.75,.66)*peak((membrane-.037)*188.);
+     float contact=smoothstep(7.46,7.72,sec)*(1.-smoothstep(8.84,10.36,sec))+smoothstep(80.67,82.56,sec)*(1.-smoothstep(83.52,84.24,sec));
+     base+=vec3(.99,.74,.36)*contact*(.28*peak((rr-.018)*193.)+.23*peak(rr*35.));
+     base+=vec3(.45,.69,.71)*max(0.,water)*peak((q.x+.115)*5.);
+     base+=vec3(.5,.8,.77)*lip* .53+vec3(.67,.75,.66)*peak((membrane-.037)*188.);
      if(focus.w>.001){
-      vec2 uvR=v+vec2(uv.x*.024,uv.y*.061)*water;
+      vec2 uvR=v+vec2(uv.x*.008,uv.y*.006)*water;
       vec4 image=texture2D(reflected,uvR);
-      base=mix(base,image.rgb*vec3(.76,.876,.825)+.051*env,image.a*focus.w);
+      base=mix(base,image.rgb*vec3(.614,.756,.726)+.051*env,image.a*focus.w*min(1.,.55+fres*1.83));
      }
    }
    if(dis>-.021){
@@ -241,7 +250,7 @@ void main(){
      base=mix(base,lid,smoothstep(-.007,.004,dis));
    }
    c=mix(viewCol,base,1.-smoothstep(1.78,2.44,rr));
-   c+=vec3(.39,.73,.68)*peak(dotV*27.)*smoothstep(.0,.13,key);
+   c+=vec3(.39,.73,.68)*peak(dotV*16.)*smoothstep(.0,.13,key)*(1.-smoothstep(.34,1.4,origin.y));
  }
  if(descent>.0)c=mix(c,texture2D(gate,v).rgb,smoothstep(.33,.9,descent));
  gl_FragColor=vec4(c,1.);

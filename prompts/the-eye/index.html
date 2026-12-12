@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#020708">
-<meta name="description" content="A white moth approaches a living eye. Look closely at its reflection. A 90-second Three.js film.">
+<meta name="description" content="A white moth approaches a living eye. Look closely at its reflection. A 90-second Three.js film with seven interactive scenes.">
 <meta property="og:title" content="THE EYE">
 <meta property="og:type" content="video.other">
 <meta property="og:image" content="https://jasonmichalas.github.io/agent-demos/prompts/the-eye/cover.jpg">
@@ -21,33 +21,74 @@ footer{bottom:max(15px,3.4vh,env(safe-area-inset-bottom))}nav{display:flex;align
 #status{position:absolute;left:50%;transform:translateX(-50%);bottom:24%;background:#021113df;padding:.7em 1.15em;border-radius:24px;width:max-content;max-width:90%;text-align:center}
 @media(max-width:620px){#volume{display:none}header{top:max(23px,env(safe-area-inset-top))}nav{gap:0}nav span,select{font-size:12px}#position{margin-bottom:2px}h1{font-size:19px}header a{font-size:12px}}
 @media(max-height:500px){header{top:15px}footer{bottom:6px}.veil{background:linear-gradient(to top,#000c,transparent 33%)}}
+#space,#space canvas,#tour{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}#space canvas{cursor:grab}#space canvas:active{cursor:grabbing}#status{z-index:3;pointer-events:none}
+.touring .chrome,.touring video,.touring .welcome,.touring .welcome button{visibility:hidden;opacity:0;pointer-events:none}
+#tour{pointer-events:none;transition:opacity .32s,visibility .32s}.idle #tour{opacity:0;visibility:hidden}.idle #space canvas{cursor:none}
+.glass{pointer-events:auto;background:rgba(3,14,18,.77);border:1px solid #d5faff40;border-radius:32px;display:flex;align-items:center;padding:0 6px;backdrop-filter:blur(14px);box-shadow:0 5px 30px #0002}
+#explore,#tofilm{gap:9px;padding:0 18px;font-weight:600;letter-spacing:.025em}#explore svg,#tour svg{width:20px;height:20px}
+.tools{position:absolute;top:max(15px,4.7vh,env(safe-area-inset-top));left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between}
+.dock{position:absolute;bottom:max(19px,4.6vh,env(safe-area-inset-bottom));display:flex;align-items:center;flex-direction:column;justify-content:center;left:0;right:0;gap:14px}
+#hint{font-size:13px;font-weight:500;letter-spacing:.02em;text-shadow:0 1px 5px #000,0 1px 15px #000,0 0 25px #000;max-width:94%;text-align:center}
+#where{width:160px;text-align:center;padding:0 4px}#where option{text-align:left}.divider{height:20px;border-left:1px solid #d5faff40;margin:0 6px}
+#credits{display:flex;align-items:center;gap:6px;margin-right:16px;font-size:13px}
+@media(max-width:620px){#credits{display:none}.glass{padding:0 3px}#where{width:132px;font-size:12px}.divider{margin:0 2px}#hint{font-size:12px;max-width:310px}#tour button{min-width:36px}#explore,#tofilm{padding:0 13px}#quality{max-width:110px}}
+@media(max-width:340px){#tour button{min-width:32px}#where{width:115px}#clock small{display:none}}
+@media(max-height:500px){.tools{top:10px}.dock{bottom:10px;gap:5px}}
+@media(hover:hover){.playing:has(footer:hover) .chrome,.playing:has(header:hover) .chrome,.idle:has(.glass:hover) #tour{opacity:1;visibility:visible;pointer-events:auto}.playing:has(footer:hover) .veil,.idle:has(.glass:hover) #tour{pointer-events:none}}
 </style></head>
 <body>
 <main id="viewer" aria-label="THE EYE film player">
 <video id="film" playsinline preload="none" poster="cover.jpg" controls></video>
+<audio id="music" loop preload="none" src="score.m4a"></audio>
+<div id="space" hidden></div>
 <div class="chrome veil"></div>
-<header class="chrome"><h1>THE EYE</h1><a href="https://github.com/JasonMichalas/agent-demos/tree/main/prompts/the-eye" target="_blank" rel="noopener">Prompt &amp; source <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></header>
+<header class="chrome"><h1>THE EYE</h1><button id="explore" class="glass" aria-label="Explore the eye in 3D"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17.5 6.5-3.7 7.3-7.3 3.7 3.7-7.3Z"/></svg>Explore</button></header>
 <div class="welcome"><button id="watch" aria-label="Play with sound"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3 21 12 5 21Z"/></svg></button></div>
 <div role="status" id="status" hidden></div>
 <footer class="chrome">
 <input id="position" type="range" min="0" max="90" value="0" step=".01" aria-label="Seek">
 <nav>
 <button id="play" aria-label="Play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path id="playIcon" fill="currentColor" d="M6 4 20 12 6 20Z"/><path id="pauseIcon" stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
-<span id="clock">0:00 <small>/ 1:30</small></span><i class="space"></i>
+<span id="clock">0:00 <small>/ 1:30</small></span><i class="space"></i><a id="credits" href="https://github.com/JasonMichalas/agent-demos/tree/main/prompts/the-eye" target="_blank" rel="noopener">Prompt &amp; source <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
 <button id="mute" aria-label="Mute" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="onIcon" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path id="offIcon" d="m16 9 6 6m-6 0 6-6"/></svg></button>
 <input id="volume" type="range" min="0" max="1" value=".91" step=".01" aria-label="Volume">
-<select id="quality" title="Video quality" aria-label="Video quality"><option value="4K">2160p · 4K</option><option value="1080p">1080p</option></select>
+<select id="quality" title="Video quality" aria-label="Video quality"><option value="4K">2160p · 4K</option><option value="Wide_1080p">Wide · 1080p</option></select>
 <button id="wide" title="Fullscreen (F)" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
-</nav></footer></main>
+</nav></footer>
+<section id="tour" aria-label="Explore the eye" hidden>
+ <div class="tools">
+  <button class="glass" id="tofilm" title="Return to film (Esc)"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Film</button>
+  <div class="glass">
+   <button id="freeze" title="Freeze motion (K)" aria-label="Freeze motion"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg></button>
+   <button id="speaker" title="Sound (M)" aria-label="Mute"></button>
+   <button id="expand" title="Fullscreen (F)" aria-label="Toggle fullscreen"></button>
+  </div>
+ </div>
+ <div class="dock">
+  <div id="hint" aria-live="polite"></div>
+  <div class="glass">
+   <button id="prev" title="Previous scene" aria-label="Previous scene"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+   <select id="where" title="Choose a scene" aria-label="Choose a scene"><option>The iris</option><option>The landing</option><option>Liquid crown</option><option>Living rain</option><option>Wing field</option><option>Ruby eye</option><option>Mirror seas</option></select>
+   <button id="next" title="Next scene" aria-label="Next scene"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+   <i class="divider"></i>
+   <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <button id="center" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+   <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+  </div>
+ </div>
+</section>
+</main>
 <script>
 'use strict';
 const $=s=>document.getElementById(s),v=$('film'),m=$('viewer'),bar=$('position'),quality=$('quality');
-const host=location.protocol==='file:'?'':'https://github.com/JasonMichalas/agent-demos/releases/download/the-eye-v1/';
+const host=location.protocol==='file:'?'':'https://github.com/JasonMichalas/agent-demos/releases/download/the-eye-v2/';
 const source=q=>host+'THE_EYE_'+q+'.mp4';
 v.controls=false;v.volume=.91;
 let timer=0,spin=0,requested=0,resume=false,scrub=false,pending=false;
+let touring=false,worldReady=null,pausedFilm=true,scene=0,freeze=false;
+const music=$('music'),where=$('where');
 function status(msg=''){$('status').textContent=msg;$('status').hidden=!msg}
-function wake(){clearTimeout(timer);m.classList.remove('idle');if(!v.paused&&!pending)timer=setTimeout(()=>{if(!scrub&&document.activeElement!==quality)m.classList.add('idle')},2600)}
+function wake(){clearTimeout(timer);m.classList.remove('idle');if(touring||(!v.paused&&!pending))timer=setTimeout(()=>{if(!scrub&&document.activeElement!==quality&&document.activeElement!==where)m.classList.add('idle')},touring?4700:1850)}
 function show(t){
  const s=Math.floor(Math.min(90,t||0));bar.value=t||0;bar.style.setProperty('--amount',Math.min(100,t/90*100)+'%');
  $('clock').innerHTML=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' <small>/ 1:30</small>'
@@ -56,7 +97,9 @@ function playNow(){v.play().catch(e=>{if(e.name!=='AbortError'){status('Press pl
 function toggle(){if(v.paused){if(v.ended)v.currentTime=0;playNow()}else v.pause();wake()}
 function sound(){
  const muted=v.muted||!v.volume;m.classList.toggle('muted',muted);$('volume').value=muted?0:v.volume;
- $('mute').setAttribute('aria-label',muted?'Unmute':'Mute')
+ music.muted=muted;music.volume=v.volume;
+ for(const id of ['mute','speaker'])$(id).setAttribute('aria-label',muted?'Unmute':'Mute');
+ $('speaker').innerHTML=$('mute').innerHTML.replace(/<path id="(onIcon|offIcon)"[^>]*><\/path>/g,(p,id)=>id===(muted?'onIcon':'offIcon')?'':p.replace(/id="\w+"/,''))
 }
 function mute(){if(!v.volume){v.volume=.8;v.muted=false}else v.muted=!v.muted;sound()}
 function view(){
@@ -72,12 +115,12 @@ v.onloadedmetadata=()=>{
  if(!pending)return;
  v.currentTime=Math.min(requested,89.98);pending=false;if(resume)playNow();show(requested)
 };
-v.onwaiting=()=>{clearTimeout(spin);spin=setTimeout(()=>{if(v.readyState<3&&!v.error)status('Buffering…')},560)};
-v.oncanplay=()=>{clearTimeout(spin);status()};
+v.onwaiting=()=>{clearTimeout(spin);spin=setTimeout(()=>{if(!touring&&v.readyState<3&&!v.error)status('Buffering…')},560)};
+v.oncanplay=()=>{clearTimeout(spin);if(!touring)status()};
 v.onplaying=()=>{status();wake()};
 v.onplay=()=>{m.classList.add('playing');$('play').setAttribute('aria-label','Pause');wake()};
 v.onpause=()=>{m.classList.remove('playing');$('play').setAttribute('aria-label','Play');wake()};
-v.onerror=()=>{pending=false;clearTimeout(spin);status('Playback unavailable. Try the other quality or open the source link.')};
+v.onerror=()=>{pending=false;clearTimeout(spin);if(!touring)status('Playback unavailable. Try the other quality or open the source link.')};
 v.ontimeupdate=()=>{if(!scrub&&!pending)show(v.currentTime)};
 v.onvolumechange=sound;
 bar.oninput=()=>{scrub=true;show(+bar.value)};
@@ -86,10 +129,64 @@ $('volume').oninput=e=>{v.volume=Number(e.target.value);v.muted=!v.volume};
 $('play').onclick=$('watch').onclick=toggle;
 $('mute').onclick=mute;$('wide').onclick=view;
 v.onclick=()=>{if(matchMedia('(pointer:coarse)').matches&&!v.paused)wake();else toggle()};
-m.onpointermove=wake;m.onfocusin=wake;quality.onblur=wake;
+m.onpointerdown=m.onpointermove=m.onfocusin=quality.onblur=where.onblur=wake;
+const coarse=matchMedia('(pointer:coarse)').matches;
+const tips=['Tap the iris for ripples','Circle the moth and its reflection','Orbit the crest of the wave','Drift between the drops','Fly over the wing scales','Trace the ruby iris','Drag to part the two seas'];
+function jump(j){
+ scene=(j+7)%7;where.selectedIndex=scene;
+ $('hint').textContent=tips[scene]+(coarse?' · Drag and pinch':' · Drag to move · Scroll to zoom');
+ if(touring)window.EyeExplorer?.select(scene);wake()
+}
+function hold(f){
+ freeze=f;window.EyeExplorer?.pause(f);
+ $('freeze').setAttribute('aria-label',f?'Resume motion':'Freeze motion');$('freeze').title=(f?'Resume':'Freeze')+' motion (K)';
+ $('freeze').innerHTML='<svg viewBox="0 0 24 24">'+(f?'<path fill="currentColor" d="M6 4 20 12 6 20Z"/>':'<path stroke-width="3" d="M8 5v14M16 5v14"/>')+'</svg>'
+}
+function loader(){
+ return worldReady??=new Promise((resolve,reject)=>{
+  const js=document.createElement('script');js.src='world.js?v=2';
+  js.onload=()=>window.EyeExplorer?resolve(window.EyeExplorer):reject(new Error('WebGL 2 unavailable'));
+  js.onerror=()=>reject(new Error('Unable to load scene'));document.head.appendChild(js)
+ })
+}
+function returnToFilm(){
+ touring=false;window.EyeExplorer?.stop();music.pause();status();
+ m.classList.remove('touring');$('space').hidden=$('tour').hidden=true;
+ if(!pausedFilm)playNow();wake()
+}
+$('explore').onclick=async()=>{
+ if(touring)return;
+ const t=pending?requested:v.currentTime;
+ pausedFilm=pending?!resume:v.paused;resume=false;touring=true;v.pause();clearTimeout(spin);
+ music.currentTime=t>=89.98?0:t;music.play().catch(()=>{});
+ m.classList.add('touring');$('tour').hidden=$('space').hidden=false;
+ status('Opening the eye…');
+ jump(t<5.4||t>85?0:t<14||t>=73.5?1:t<21.5?2:t<31?3:t<50?4:t<61.5?5:6);
+ try{
+  const world=await loader();if(!touring)return;
+  world.start($('space'),scene,()=>jump(scene+1));hold(false);wake();status()
+ }catch(err){
+  console.warn(err);worldReady=null;returnToFilm();status('Explore needs WebGL 2. You can still watch the film.')
+ }
+};
+$('tofilm').onclick=returnToFilm;$('speaker').onclick=()=>{mute();if(!music.muted&&music.paused)music.play().catch(()=>{})};
+$('expand').innerHTML=$('wide').innerHTML;$('expand').onclick=view;
+if(!m.requestFullscreen)$('expand').hidden=true;
+$('prev').onclick=()=>jump(scene-1);$('next').onclick=()=>jump(scene+1);
+where.onchange=()=>{jump(where.selectedIndex);where.blur()};
+$('freeze').onclick=()=>hold(!freeze);
+$('minus').onclick=()=>window.EyeExplorer?.zoom(.27);
+$('plus').onclick=()=>window.EyeExplorer?.zoom(-.27);
+$('center').onclick=()=>window.EyeExplorer?.reset();
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input'))return;
  const k=e.key.toLowerCase();if(k===' '&&e.target.matches('button'))return;
+ if(touring){
+  if(k==='escape')returnToFilm();else if(k==='m')$('speaker').click();else if(k==='f'&&m.requestFullscreen)view();
+  else if(k===' '||k==='k'){e.preventDefault();hold(!freeze)}
+  else if(k==='['||k===']')jump(scene+(k==='['?-1:1));else if(/^[1-7]$/.test(k))jump(+k-1);
+  wake();return
+ }
  if(k===' '||k==='k'){e.preventDefault();toggle()}else if(k==='m')mute();else if(k==='f')view();
  else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();v.currentTime=Math.max(0,Math.min(90,v.currentTime+(k==='arrowleft'?-5:5)))}
  wake()

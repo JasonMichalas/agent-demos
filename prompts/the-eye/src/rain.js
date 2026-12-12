@@ -1,5 +1,6 @@
 // Sixteen separate moments rendered with the hero rig, seen through the glass.
-const echoes=new T.WebGLRenderTarget(3072,3072,{minFilter:T.LinearMipMapLinearFilter,generateMipmaps:true});
+const echoSize=touring?384:768;
+const echoes=new T.WebGLRenderTarget(4*echoSize,4*echoSize,{minFilter:T.LinearMipMapLinearFilter,generateMipmaps:true});
 let filled=false;
 function flashback(){
  if(filled)return;
@@ -11,7 +12,7 @@ function flashback(){
    c.position.set(.56*sin(phi*.5),2.51,.85+sin(phi)*.81);c.lookAt(origin);c.rotateZ(PI-.21+.023*i);
    mothRig.rotation.set(-.07,phi*.06-.29,0);
    articulate(3.43+phi,0,i/16,.46);
-   renderer.setViewport((i%4)*768,floor(i/4)*768,768,768);
+   renderer.setViewport((i%4)*echoSize,floor(i/4)*echoSize,echoSize,echoSize);
    renderer.render(mothScene,c)
  }
  renderer.autoClear=true;renderer.setRenderTarget(null);renderer.setViewport(0,0,base.res.value.x,base.res.value.y)

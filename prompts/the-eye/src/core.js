@@ -9,9 +9,11 @@ const hex=c=>c?.isColor?c:new T.Color(c).convertLinearToSRGB(), shade=(c,k)=>hex
 function hash(i,j){let v=Math.imul(i,123199)+Math.imul(j,713191); v=Math.imul(v^v>>>16,0x45d9f3b);v=Math.imul(v^v>>>16,0x45d9f3b);return ((v^v>>>16)>>>0)/4294967296}
 function noise(x,z,period=65536){let i=floor(x),j=floor(z),u=sm(i,i+1,x),v=sm(j,j+1,z);const g=(a,b)=>hash((i+a)&(period-1),(j+b)&(period-1));return mix(mix(g(0,0),g(1,0),u),mix(g(0,1),g(1,1),u),v)}
 function fb(x,z,k=5){let y=0,a=.56;for(let i=0;i<k;i++){y+=a*(noise(x,z)-.5);[x,z]=[1.76*x-1.11*z,1.11*x+1.76*z];a*=.5}return y}
+const touring=typeof LIVE_VIEW!=='undefined'&&LIVE_VIEW;
+const exploreHook={eye:null,beat:0,touch:new T.Vector4(0,0,9,0),view:new T.Vector3(0,0,1)};
 const renderOnly=location.search.includes('render'),S=new T.Scene(),camera=new T.PerspectiveCamera(54,16/9,.17,5200);
-const renderer=new T.WebGLRenderer({powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:true,alpha:false});
-renderer.setSize(16,9,false);document.body.appendChild(renderer.domElement);
+const renderer=new T.WebGLRenderer({powerPreference:'high-performance',antialias:false,preserveDrawingBuffer:!touring,alpha:false});
+renderer.setSize(16,9,false);if(!touring)document.body.appendChild(renderer.domElement);
 const gl=renderer.getContext();console.log('GPU',gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL||gl.RENDERER));
 const uni=value=>({value});const U={};
 function tile(t){t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=1;t.generateMipmaps=true;t.needsUpdate=true;return t}
@@ -44,14 +46,14 @@ function spline(rows,x){
 const motions=[];
 
 
-const base={sec:uni(0),jitter:uni(new T.Vector2()),cloud:U.cloud,res:uni(new T.Vector2(16,9)),gate:uni(null)};
+const base={hand:uni(exploreHook.touch),liveView:uni(exploreHook.view),sec:uni(0),jitter:uni(new T.Vector2()),cloud:U.cloud,res:uni(new T.Vector2(16,9)),gate:uni(null)};
 const screen=new T.OrthographicCamera(-1,1,1,-1,.1,10);
 const vertex=`varying vec2 v;
 void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const functions=`
 uniform sampler2D cloud;
 uniform float sec;
-uniform vec2 res,jitter;
+uniform vec2 res,jitter;uniform vec4 hand;uniform vec3 liveView;
 const float TAU=6.28318530718;
 const float PI=3.14159265359;
 float sat(float x){return clamp(x,0.,1.);}
@@ -76,7 +78,7 @@ vec3 stars(vec2 p,float freq,float density){
 const shadeHeader=functions+`
 varying vec2 v;
 uniform sampler2D gate;
-vec2 coord(){return (v+jitter-.5)*vec2(3.55555556,2.);}
+vec2 coord(){return (v+jitter-.5)*vec2(2.*res.x/res.y,2.);}
 `;
 function quad(code,extra={}){
  let m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,depthTest:false,uniforms:{...base,...extra},vertexShader:vertex,fragmentShader:shadeHeader+code}));
@@ -91,7 +93,7 @@ const back=target(true),pass=target(true),baseWorld=target(true);
 const origin=V(),tmp=V();
 function pose(cam,at,look,fov=36,roll=0,up=Y){
  cam.position.copy(at);cam.up.copy(up);cam.lookAt(look);cam.rotateZ(roll);
- cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ cam.aspect=base.res.value.x/base.res.value.y;cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld();
  cam.projectionMatrix.elements[8]+=2*base.jitter.value.x;
  cam.projectionMatrix.elements[9]+=2*base.jitter.value.y;
  return cam
