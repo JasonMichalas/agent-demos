@@ -1,0 +1,25 @@
+# Elysia III
+
+[**Watch the film**](https://jasonmichalas.github.io/agent-demos/prompts/elysia/) · [Read the original prompt](prompt.md) · [Explore in Three.js](https://jasonmichalas.github.io/agent-demos/prompts/elysia/scene/) · [Download the files](https://github.com/JasonMichalas/agent-demos/releases/tag/elysia-v3)
+
+[![A turquoise lagoon, waterfalls and a glimpse of the city beyond the cliffs](cover.jpg)](https://jasonmichalas.github.io/agent-demos/prompts/elysia/)
+
+**Earth, 3200.** The camera skims the lagoon, slips between waterfalls and follows a canal into the city. Above the railway, gardens hang from the branches of the Tree of Humanity. The flight ends just above its crown.
+
+## From prompt to film
+
+The starting point was a detailed [creative brief](prompt.md) for a utopian city built in Three.js. The landscape, architecture, inhabitants and camera path were generated in code with Codex. The interactive scene runs in WebGL 2.
+
+The third cut adds wet limestone ledges, split cascades, finer leaf clusters, forested hills and a new arrangement of *First Light*. Listen for the piano at the waterline, the flute over the gardens and the strings rising above the tree.
+
+[![Aerial view of Elysia and its tree at sunset](sunset.jpg)](https://jasonmichalas.github.io/agent-demos/prompts/elysia/scene/)
+
+## Watch or explore
+
+- **[4K film](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3/Elysia_III_4K30.mp4)** · 40 seconds, 3840 × 2160, 30 fps, 50 Mbps target, H.264 and stereo AAC.
+- **[1080p film](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3/Elysia_III_X_1080p30.mp4)** · Same flight, downsampled from the four-sample 4K render.
+- **[Interactive scene](https://jasonmichalas.github.io/agent-demos/prompts/elysia/scene/)** · Select **Play with sound** for the scored flight. Choose **Explore** to jump to a landmark. Drag to look, use WASD to fly and Q or E for height. On touchscreens, pinch to move.
+- **[Source](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3/Elysia_III_Source.zip)** · Procedural geometry, shaders, score, render scripts and build notes.
+- **[Stills](https://github.com/JasonMichalas/agent-demos/releases/download/elysia-v3/Elysia_III_Stills.zip)** · Five 4K frames rendered with nine spatial samples each.
+
+The scene uses [Three.js](../../THREE-LICENSE.txt), CC0 textures and sky from [Poly Haven](https://polyhaven.com/license), and CC0 instrument recordings from [Versilian Studios](https://versilian-studios.com/vsco-community/). The source package lists the individual assets.
