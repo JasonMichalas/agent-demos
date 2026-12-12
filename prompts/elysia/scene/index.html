@@ -106,6 +106,34 @@
         stroke-linecap: round;
         stroke-linejoin: round;
       }
+      #audio {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 116px;
+        white-space: nowrap;
+      }
+      #audio[data-sound="on"] .slash,
+      #audio[data-sound="off"] .waves {
+        display: none;
+      }
+      #volume {
+        margin: 0 7px;
+        width: 76px;
+        height: 28px;
+        cursor: pointer;
+        accent-color: #fff8df;
+      }
+      @media (max-width: 540px), (pointer: coarse) {
+        #volume {
+          display: none;
+        }
+        #audio {
+          min-width: 0;
+          gap: 5px;
+        }
+      }
       #fit {
         padding: 9px 11px;
       }
@@ -192,6 +220,14 @@
           gap: 1px;
         }
       }
+      @media (max-width: 330px) {
+        #audio span {
+          display: none;
+        }
+        #audio {
+          min-width: 40px;
+        }
+      }
       @media (max-width: 360px) {
         button {
           padding: 9px 7px;
@@ -204,7 +240,6 @@
       id="film"
       aria-label="Elysia III, a flight from the lagoon to the treetops"
       playsinline
-      muted
       loop
       preload="auto"
       poster="first.jpg?v=33"
@@ -226,7 +261,15 @@
       </select>
       <small role="status"></small>
       <nav aria-label="Playback and exploration">
-        <button id="audio">Play with sound</button>
+        <button id="audio" aria-keyshortcuts="M" data-sound="off">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="waves" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+            <path class="slash" d="m16 10 5 5m0-5-5 5" />
+          </svg>
+          <span>Sound on</span>
+        </button>
+        <input id="volume" type="range" min="0" max="100" value="80" aria-label="Soundtrack volume" />
         <button id="mode">Explore</button>
         <button id="pause">Pause</button>
         <button
@@ -248,6 +291,7 @@
 const film = $('#film'),
   bar = $('aside'),
   audio = $('#audio'),
+  slider = $('#volume'),
   mode = $('#mode'),
   pause = $('#pause'),
   fit = $('#fit'),
@@ -283,15 +327,65 @@ let openingAt = 0,
   atStamp = 0,
   stalls = 0,
   returnPoint = null,
-  volumeOn = false;
+  volumeOn = true,
+  unlock = false,
+  volume = 0.8;
+try {
+  volumeOn = localStorage.getItem('elysia.mute') !== 'yes';
+  const saved = Number(localStorage.getItem('elysia.level'));
+  if (saved > 0 && saved <= 1) volume = saved;
+} catch {}
+// Only decode the movie in Cinematic. In Explore a small stereo file can
+// continue even through first-load shader compilation and landmark changes.
+const music = document.createElement('audio');
+music.loop = true;
+music.preload = 'none';
+document.body.append(music);
+let scoreFailed = false, jumped = false, hiddenAt = null;
+const inWorld = () => opening || active;
+const usingMusic = () => inWorld() && !scoreFailed;
+function applySound() {
+  for (const media of [film, music]) {
+    media.volume = volume;
+    media.muted = !volumeOn;
+  }
+  slider.value = volumeOn ? Math.round(volume * 100) : 0;
+  audio.dataset.sound = volumeOn ? 'on' : 'off';
+  audio.querySelector('span').textContent = volumeOn ? 'Sound on' : unlock ? 'Tap for sound' : 'Sound off';
+  audio.title = (volumeOn ? 'Mute' : 'Play with sound') + ' (M)';
+  audio.setAttribute('aria-label', volumeOn ? 'Mute' : 'Play with sound');
+}
+function setSound(on, remember = false) {
+  volumeOn = on;
+  unlock = false;
+  if (remember) {
+    try {
+      localStorage.setItem('elysia.mute', on ? 'no' : 'yes');
+      localStorage.setItem('elysia.level', String(volume));
+    } catch {}
+  }
+  applySound();
+}
+function loadScore() {
+  if (music.src || scoreFailed) return;
+  music.src = files ? blobURL(files.audio, 'audio/mp4') : './Elysia.m4a?v=34';
+  if (files) delete files.audio;
+}
+music.onerror = () => {
+  scoreFailed = true;
+  if (!inWorld()) return;
+  // The movie also carries this track. Use its audio if the separate file fails.
+  seek(clock());
+  play();
+};
 const connection = navigator.connection;
 const constrained = connection?.saveData || /(^|-)2g/.test(connection?.effectiveType || '');
 const high = !touch && (innerHeight * devicePixelRatio > 1120 || innerWidth * devicePixelRatio > 1920);
 let track = files || constrained ? 0 : high ? 2 : 1;
+const elapsed = () => (paused || opening || hiddenAt !== null ? 0 : (performance.now() - atStamp) / 1000);
 const clock = () =>
-  videoFailed
-    ? (pausedAt + (paused || opening || document.hidden ? 0 : (performance.now() - atStamp) / 1000)) %
-      40
+  inWorld() || videoFailed
+    ? (pausedAt + elapsed()) % 40
     : (returnPoint ?? film.currentTime) % 40;
 function wake() {
   clearTimeout(hiddenTimer);
@@ -305,7 +399,7 @@ function label() {
   locations.hidden = !active;
   fit.hidden = opening || active;
   mode.textContent = opening ? 'Cancel' : active ? 'Cinematic' : 'Explore';
-  audio.textContent = volumeOn ? 'Mute' : 'Play with sound';
+  applySound();
   pause.textContent = paused ? 'Resume' : 'Pause';
   tip.textContent =
     notice ||
@@ -317,15 +411,18 @@ function label() {
   wake();
 }
 function play() {
-  if (paused || opening || document.hidden || videoFailed) return;
-  film.play().catch((e) => {
-    if (e.name === 'AbortError' || opening || document.hidden || paused) return;
-    if (film.error) return;
+  if (paused || document.hidden || (videoFailed && !usingMusic())) return;
+  const media = usingMusic() ? music : film;
+  const requestedSound = volumeOn;
+  media.play().catch((e) => {
+    if (e.name === 'AbortError' || document.hidden || paused || media.error) return;
+    if (media !== (usingMusic() ? music : film) || requestedSound !== volumeOn) return;
     if (volumeOn) {
-      volumeOn = false;
-      film.muted = true;
+      // Autoplay with audio may need a gesture. A deliberate mute is separate.
+      setSound(false);
+      unlock = true;
       play();
-    } else paused = true;
+    } else if (media === film) paused = true;
     label();
   });
 }
@@ -446,11 +543,16 @@ function warmWorld() {
 mode.addEventListener('pointerenter', warmWorld, { once: true });
 function openWorld() {
   if (active || opening) return;
-  openingAt = clock();
+  openingAt = pausedAt = clock();
+  jumped = false;
   opening = true;
+  if (unlock) setSound(true);
   notice = '';
   const token = ++generation;
   film.pause();
+  loadScore();
+  if (usingMusic()) music.currentTime = openingAt;
+  play();
   clearWait();
   busy.hidden = false;
   status.textContent = 'Opening the 3D world…';
@@ -481,12 +583,17 @@ function openWorld() {
 }
 function returnFilm(message = '') {
   ++generation;
+  // Restore the film in sync with the score, or at the last requested landmark.
+  const resumeAt = !jumped && usingMusic() && music.readyState >= 2 && !music.seeking
+    ? music.currentTime % 40 : clock();
+  music.pause();
   window.elysiaWorld?.leave();
   locations.blur();
   active = false;
   opening = false;
   busy.hidden = true;
   notice = message;
+  if (Math.abs(film.currentTime - resumeAt) > 0.001 || returnPoint !== null) seek(resumeAt);
   if (videoFailed) {
     retry();
     return;
@@ -506,32 +613,46 @@ mode.onclick = () => (active || opening ? returnFilm() : openWorld());
 locations.onchange = () => {
   if (active && locations.value !== '') {
     const sec = Number(locations.value);
-    seek(sec);
+    pausedAt = sec;
+    atStamp = performance.now();
+    jumped = true;
     window.elysiaWorld.relocate(sec);
     locations.selectedIndex = 0;
     locations.blur();
   }
 };
 pause.onclick = () => {
-  if (videoFailed && !active) return retry();
-  if (videoFailed) pausedAt = clock();
+  if (videoFailed && !inWorld()) return retry();
+  if (inWorld()) pausedAt = clock();
+  if (paused && unlock) setSound(true);
   atStamp = performance.now();
   paused = !paused;
   if (paused) {
     film.pause();
+    music.pause();
     clearWait();
   } else play();
   if (active) window.elysiaWorld.refresh();
   label();
 };
 audio.onclick = () => {
-  if (videoFailed) return retry();
-  volumeOn = !volumeOn;
-  film.muted = !volumeOn;
-  if (volumeOn && paused && !active && !opening && film.currentTime < 0.05) paused = false;
+  setSound(!volumeOn, true);
+  if (videoFailed && !inWorld()) return retry();
+  if (volumeOn && paused && !inWorld() && film.currentTime < 0.05) paused = false;
   play();
   label();
 };
+slider.oninput = () => {
+  const next = Number(slider.value);
+  if (next) volume = next / 100;
+  setSound(next > 0, true);
+  play();
+  wake();
+};
+slider.onkeydown = (e) => {
+  if (e.code.startsWith('Arrow')) e.stopPropagation();
+};
+slider.onchange = (e) => { if (!slider.matches(':focus-visible')) slider.blur(); };
 fit.onclick = () => {
   const contained = film.classList.toggle('fit');
   fit.title = contained ? 'Fill the window' : 'Show the full frame';
@@ -545,6 +666,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     returnFilm();
   }
+  if (e.code === 'KeyM') audio.click();
   if (e.code === 'KeyF') mode.click();
   if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
     e.preventDefault();
@@ -555,9 +677,16 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    if (inWorld()) pausedAt = clock();
+    hiddenAt = performance.now();
     film.pause();
+    music.pause();
     clearWait();
-  } else play();
+  } else {
+    hiddenAt = null;
+    atStamp = performance.now();
+    play();
+  }
 });
 bar.addEventListener('focusin', wake);
 bar.addEventListener('click', (e) => {
@@ -574,11 +703,14 @@ window.addEventListener(
   },
   { passive: true },
 );
-film.addEventListener('pointerdown', () => {
+film.addEventListener('click', () => {
+  if (unlock) {
+    setSound(true);
+    play();
+  }
   if (paused && !opening) pause.click();
   else wake();
 });
-film.muted = true;
 label();
 changeQuality(track, 0);
 
