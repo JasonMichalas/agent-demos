@@ -139,25 +139,53 @@ function enter(next){
  menu.textContent=live?'Places':'About';quality.hidden=film.hidden=next!=='watch';
  notice('');sound();hide()
 }
+let loadingTimer;
+function offerHD(message){
+ if(mode!=='watch'||!quality.value.endsWith('_4K.mp4'))return;
+ notice(message,0);
+ const button=document.createElement('button');
+ button.id='playHD';button.className='hot';button.textContent='Play in 1080p';
+ button.style.cssText='display:block;margin:10px auto 0;pointer-events:auto';
+ button.onclick=()=>{
+  quality.selectedIndex+=1;
+  quality.onchange();if(film.paused)play()
+ };
+ $('notice').appendChild(button)
+}
 function play(){
- film.play().catch(e=>{if(e.name!=='AbortError'&&mode==='watch')notice('Press play to start or choose the lighter 1080p edition.')})
+ film.play().catch(e=>{
+  if(e.name==='AbortError'||mode!=='watch')return;
+  if(film.error)film.onerror();
+  else notice('Press play to start or choose the lighter 1080p edition.')
+ })
 }
 function showFilm(force=false){
  ++boot;enter('watch');
- if(!film.src){film.src=quality.value;film.load()}
+ if(!film.src||film.error){film.src=quality.value;film.load()}
  if(force||resume)play()
 }
 $('watch').onclick=()=>showFilm(true);
 quality.onchange=()=>{
+ clearTimeout(loadingTimer);notice('');
  const pos=film.currentTime,running=!film.paused;
  film.preload='auto';film.src=quality.value;
  film.addEventListener('loadedmetadata',()=>{film.currentTime=Math.max(0,Math.min(pos,film.duration-.03))},{once:true});
  film.load();if(running)play()
 };
 film.onplay=film.onpause=wake;
-film.onwaiting=()=>{if(mode==='watch'&&!film.paused)notice('Buffering…',3800)};
-film.onplaying=()=>{if(mode==='watch')notice('')};
-film.onerror=()=>{if(mode==='watch')notice('This edition could not load. Choose another resolution above or open Explore.',6500)};
+film.onwaiting=()=>{
+ if(mode!=='watch'||film.paused||film.error)return;
+ clearTimeout(loadingTimer);notice('Buffering…',6000);
+ loadingTimer=setTimeout(()=>{
+  if(!film.paused&&!film.error&&film.readyState<3)offerHD('Still loading 4K…')
+ },6000)
+};
+film.onplaying=()=>{clearTimeout(loadingTimer);if(mode==='watch')notice('')};
+film.onerror=()=>{
+ clearTimeout(loadingTimer);if(mode!=='watch')return;
+ if(quality.value.endsWith('_4K.mp4'))offerHD('4K could not load.');
+ else notice('This edition could not load. Choose another resolution above or open Explore.',6500)
+};
 $('brand').onclick=()=>{boot++;enter('home')};
 $('go').onclick=()=>drawer(`<h2>Explore Orra</h2><p>Take the red sail up the sea, or start among the chalk whales on the quay.</p><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="shoals">Clear shallows</button><button data-place="court">Walk the town</button><button data-place="market">Market walk</button><button data-place="reef">Swim with the whale</button></div><p class="mini">Drag to look around. Move with WASD, arrow keys or touch. You can switch to the film any time.</p>`);
 
