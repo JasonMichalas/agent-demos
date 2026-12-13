@@ -58,6 +58,16 @@ label,.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-w
  #drawer{padding:21px}#controls button{padding:12px 16px}
 }
 @media(max-height:500px){#intro{bottom:8%}h1{font-size:41px}header{top:12px}#notice{bottom:31%}#drawer{top:62px;max-height:calc(100% - 77px)}}
+#hull{position:absolute;width:min(344px,92vw);height:auto;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none}
+#battle{color:#ffe0a2;background:#102d32db;border-color:#ffc57897}
+#wreck{position:absolute;top:56%;left:50%;z-index:3;transform:translate(-50%,-50%);border-radius:24px;padding:27px 28px;background:#061e27ed;color:var(--cream);text-align:center;max-width:92vw;width:390px;box-shadow:0 12px 78px #03222a59}
+#wreck h2{font:normal 39px/1.1 Georgia,serif;margin:12px 0}
+#scorecard{color:#d5e7df;font-size:14px}
+#wreck .row{justify-content:center;margin-top:18px}
+#drawer .raceLaunch{border-color:#e6bf77aa;color:#ffe0a2}
+@media(max-width:1090px){#hull{top:max(79px,calc(env(safe-area-inset-top) + 56px))}}
+@media(max-width:560px){#intro .row{gap:7px}#intro #battle{padding:12px 17px}}
+@media(max-height:500px){#hull{width:242px;left:var(--pad);transform:none;top:75px}#wreck{padding:14px}}
 </style></head>
 <body>
 <picture id="cover"><source media="(orientation:portrait)" srcset="vertical.jpg"><img id="still" alt="" src="harbor.jpg"></picture><div id="shade"></div>
@@ -70,7 +80,9 @@ label,.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-w
 
 <main id="intro"><div class="label">A film and a place to visit &nbsp; / &nbsp; 01:36</div>
 <h1>The town that<br>draws <i>whales.</i></h1>
-<div class="row"><button id="watch" class="hot">Watch film</button><button id="go">Explore Orra &nbsp; ↗</button></div></main>
+<div class="row"><button id="watch" class="hot">Watch film</button><button id="go">Explore Orra &nbsp; ↗</button><button id="battle">Survival</button></div></main>
+<canvas id="hull" hidden width="1032" height="309" aria-label="Hull integrity, survival time and counter-rams"></canvas>
+<section id="wreck" hidden><div class="label">Orra &nbsp; / &nbsp; Survival</div><h2>Lost at sea</h2><p id="scorecard"></p><div class="row"><button id="replay" class="hot">Try again</button><button id="relax">Free sail</button></div></section>
 <div id="controls" hidden><button id="context" class="hot">Sail</button><button id="view">View</button><button id="passage">Whale passage</button></div>
 <div id="pad" hidden><div id="nub"></div></div>
 <section id="drawer" hidden><button id="close" aria-label="Close">✕</button><div id="inside"></div></section>
@@ -81,7 +93,7 @@ const film=$('film'),quality=$('quality'),music=new Audio(),hero=$('intro'),menu
 let mode='home',quiet=false,resume=true,loader,actx,master,timer,fade,loops,boot=0,staged=false;
 const phone=matchMedia('(orientation:portrait)').matches;
 for(let dir of phone?['Vertical','Landscape']:['Landscape','Vertical'])for(let n of ['4K','HD']){
- let o=document.createElement('option');o.textContent=(dir==='Vertical'?'Tall':'Wide')+' · '+(n==='HD'?'1080p':n);o.value=(n==='4K'?'https://github.com/JasonMichalas/agent-demos/releases/download/uptide-v1/':'Film/')+'UPTIDE_'+dir+'_'+n+'.mp4';quality.append(o)
+ let o=document.createElement('option');o.textContent=(dir==='Vertical'?'Tall':'Wide')+' · '+(n==='HD'?'1080p':n);o.value=(n==='4K'&&location.protocol!=='file:'?'https://github.com/JasonMichalas/agent-demos/releases/download/uptide-v1/':'Film/')+'UPTIDE_'+dir+'_'+n+'.mp4';quality.append(o)
 }
 function notice(text,delay=3600){
  clearTimeout(timer);$('notice').hidden=!text;$('notice').textContent=text;
@@ -129,6 +141,7 @@ function bellSound(){
 $('sound').onclick=()=>{quiet=!quiet;sound();if(!quiet&&mode==='live')ambience()};
 film.onvolumechange=()=>{if(mode==='watch'&&film.muted!==quiet){quiet=film.muted;sound()}};
 function enter(next){
+ $('hull').hidden=$('wreck').hidden=true;
  document.body.classList.remove('opening');
  if(mode==='watch'&&next!=='watch'){resume=!film.paused;film.pause()}
  if(mode==='live'&&next!=='live'){window.Orra?.pause();music.pause();actx?.suspend().catch(()=>{})}
@@ -187,13 +200,14 @@ film.onerror=()=>{
  else notice('This edition could not load. Choose another resolution above or open Explore.',6500)
 };
 $('brand').onclick=()=>{boot++;enter('home')};
-$('go').onclick=()=>drawer(`<h2>Explore Orra</h2><p>Take the red sail up the sea, or start among the chalk whales on the quay.</p><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="shoals">Clear shallows</button><button data-place="court">Walk the town</button><button data-place="market">Market walk</button><button data-place="reef">Swim with the whale</button></div><p class="mini">Drag to look around. Move with WASD, arrow keys or touch. You can switch to the film any time.</p>`);
+$('go').onclick=()=>drawer(`<h2>Explore Orra</h2><p>Take the red sail up the sea, or start among the chalk whales on the quay.</p><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="survival" class="raceLaunch">Survival</button><button data-place="shoals">Clear shallows</button><button data-place="court">Walk the town</button><button data-place="market">Market walk</button><button data-place="reef">Swim with the whale</button></div><p class="mini">Drag to look around. Move with WASD, arrow keys or touch. You can switch to the film any time.</p>`);
 
 
 function places(){
  drawer(`<h2>Orra</h2><p>Drag to look. Use WASD, arrows or the thumb pad to move. E interacts. Shift moves faster. C changes the view.</p>
+ <p class="mini">In Survival, turn away from incoming boats or drive your bow into them at speed. A counter stuns your rival and limits damage. Your hull can take 10–12 separate hits before sinking. Opening Places pauses the run.</p>
  <span class="label">Close up</span><div class="row"><button data-place="sketch">Watch the artist</button><button data-place="iris">Whale’s eye</button><button data-place="harbor">Harbor view</button><button data-place="shoals">Clear shallows</button></div>
- <span class="label">By water</span><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="ride">Ride the ferry</button><button data-place="upper">High landing</button><button data-place="glass">Whale window</button><button data-place="reef">Swim with the whale</button></div>
+ <span class="label">By water</span><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="survival" class="raceLaunch">Survival</button><button data-place="ride">Ride the ferry</button><button data-place="upper">High landing</button><button data-place="glass">Whale window</button><button data-place="reef">Swim with the whale</button></div>
  <span class="label">By land</span><div class="row"><button data-place="court">Walk the town</button><button data-place="market">Market walk</button><button data-place="pier">Lower pier</button><button data-place="bell">Bell arch</button><button data-place="roof">Lookout</button><button data-place="chalk">Draw on slate</button></div>
  <span class="label">Whale passage</span><div class="row"><button data-do="event">Watch from here</button><button data-place="aerial">See the shadow</button><button data-do="pause">`+(Orra.still?'Resume tide':'Pause tide')+`</button></div>
  <span class="label">Preferences</span><div class="row"><button data-do="steady">`+(Orra.calm?'Standard motion':'Reduced motion')+`</button><button data-do="left">Swap touch sides</button><button data-do="photo">Photo mode</button><button data-do="clear">Clear my chalk</button></div>
@@ -211,7 +225,7 @@ async function visit(place){
  }
  if(!loader){
   loader=new Promise((ok,fail)=>{
-   const s=document.createElement('script');s.src='orra.js';s.onload=()=>Promise.resolve(window.OrraBoot).then(()=>window.Orra?ok():fail(),fail);s.onerror=fail;
+   const s=document.createElement('script');s.src='orra.js?v=survival1';s.onload=()=>Promise.resolve(window.OrraBoot).then(()=>window.Orra?ok():fail(),fail);s.onerror=fail;
    setTimeout(()=>document.head.appendChild(s),48)
   })
  }
@@ -234,7 +248,74 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(!panel.hidden)hide();else if(mode==='live')action('back');else if(mode==='watch')enter('home')}
  if(mode==='watch'&&e.key===' '&&!['BUTTON','VIDEO','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();film.paused?play():film.pause()}
 });
-window.host={notice,active:()=>mode==='live',bellSound,menu:places,covered:()=>!panel.hidden,
+const raceHud=$('hull'),raceInk=raceHud.getContext('2d'),loss=$('wreck');
+const clockText=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+function race(g,hit,photo=false,look=0){
+ const over=g?.phase==='lost';
+ loss.hidden=!over;raceHud.hidden=!g||photo||over;
+ $('pad').hidden=mode!=='live'||!!(g&&g.phase!=='race');
+ if(!g)return;
+ if(over){
+  const summary=clockText(g.time)+' afloat  ·  '+g.rams+' counter'+(g.rams===1?'':'s')+'  ·  Best '+clockText(g.best);
+  if($('scorecard').textContent!==summary)$('scorecard').textContent=summary;
+  return
+ }
+ const ctx=raceInk;
+ ctx.setTransform(3,0,0,3,0,0);ctx.clearRect(0,0,344,103);
+ const box=(x,y,w,h,r,c)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()};
+ const text=(s,x,y,sz,c,align='left',wt=650)=>{
+  ctx.font=wt+' '+sz+'px "Segoe UI",sans-serif';ctx.fillStyle=c;ctx.textAlign=align;ctx.fillText(s,x,y)
+ };
+ const cream='#fff8e4',gold='#ffd483',mint='#85ebcd',red='#ff977d';
+ const hurt=hit&&g.age-hit.time<1.53,low=g.hp<=30;
+ box(1,1,342,59,17,'rgba(4,26,34,.91)');
+ ctx.strokeStyle=hurt?'#efad80':'#ffffee42';ctx.lineWidth=1;ctx.stroke();
+ text('HULL',17,24,12,cream);text(g.hp+'%',154,25,17,low?red:cream,'right',700);
+ for(let i=0;i<10;i++){
+  const fill=Math.min(1,Math.max(0,g.hp/10-i));
+  box(17+14*i,35,11.4,8,2,'#48606a');
+  if(fill)box(17+14*i,35,11.4*fill,8,2,low?red:g.hp<=55?gold:mint)
+ }
+ box(168,14,1,33,0,'#fffae43a');
+ text('AFLOAT',185,22,10,'#b4cecb');text(clockText(g.time),184,45,20,cream);
+ text('COUNTERS',263,22,10,'#b4cecb');text(String(g.rams),291,45,20,gold,'center');
+ let label='',color=cream;
+ if(g.phase==='sinking'){label='Taking on water';color=red}
+ else if(window.Orra?.still){label='Paused'}
+ else if(hurt){label=(hit.ram?'Counter-ram':'Hull struck')+'   −'+hit.damage+'%';color=hit.ram?gold:red}
+ else if(g.range<2.1){
+  const a=g.alert;
+  label=(Math.cos(a)<-.58?'Boat astern':Math.cos(a)>.8?'Boat ahead':Math.sin(a)<0?'Boat to port':'Boat to starboard');color=gold
+ }
+ if(label){
+  const width=label.length*7.9+40;
+  box(172-width/2,67,width,31,16,'rgba(4,26,34,.93)');text(label,172,87,14,color,'center')
+ }
+}
+function strike(hit){
+ if(!actx||!master)return;
+ const t=actx.currentTime;
+ const hitGain=actx.createGain();hitGain.gain.value=.61;hitGain.connect(master);
+ for(const [f,d,w] of [[85,0,.53],[147,.027,.29],[311,.053,.21],[58,.09,.57]]){
+  const n=actx.createOscillator(),e=actx.createGain();
+  n.frequency.setValueAtTime(f,t+d);n.frequency.exponentialRampToValueAtTime(f*.43,t+d+w);
+  e.gain.setValueAtTime(0,t+d);e.gain.linearRampToValueAtTime(.17,t+d+.008);
+  e.gain.exponentialRampToValueAtTime(.0001,t+d+w);
+  n.connect(e);e.connect(hitGain);n.start(t+d);n.stop(t+d+w+.01)
+ }
+ const dur=hit.down?3.84:1.04,n=actx.createBufferSource(),buf=actx.createBuffer(1,Math.floor(actx.sampleRate*dur),actx.sampleRate),x=buf.getChannelData(0);
+ let p=0;for(let i=0;i<x.length;i++){
+  const q=i/actx.sampleRate;
+  p=p*.78+(Math.random()-.5)*.51;
+  x[i]=p*(Math.exp(-13*q)+.74*Math.sin(Math.PI*q/dur)**2)
+ }
+ n.buffer=buf;n.connect(hitGain);n.start(t);n.onended=()=>hitGain.disconnect()
+}
+$('battle').onclick=$('replay').onclick=()=>visit('survival');
+$('relax').onclick=()=>visit('sail');
+
+
+window.host={race,strike,notice,active:()=>mode==='live',bellSound,menu:places,covered:()=>!panel.hidden,
  controls:(a,b,c)=>{for(let [id,v] of [['context',a],['view',b],['passage',c]]){let el=$(id);if(el.textContent!==v)el.textContent=v;el.hidden=!v}},
  place:(t,h)=>{if(loops)loops.frequency.setTargetAtTime(h,actx.currentTime,.37)}};
 </script></body></html>
