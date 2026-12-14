@@ -58,6 +58,7 @@ label,.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-w
  #drawer{padding:21px}#controls button{padding:12px 16px}
 }
 @media(max-height:500px){#intro{bottom:8%}h1{font-size:41px}header{top:12px}#notice{bottom:31%}#drawer{top:62px;max-height:calc(100% - 77px)}}
+.rivalHp{position:absolute;left:0;top:0;width:168px;height:68px;pointer-events:none;transform-origin:top left;will-change:transform}body.opening .rivalHp{visibility:hidden}
 #hull{position:absolute;width:min(344px,92vw);height:auto;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none}
 #battle{color:#ffe0a2;background:#102d32db;border-color:#ffc57897}
 #wreck{position:absolute;top:56%;left:50%;z-index:3;transform:translate(-50%,-50%);border-radius:24px;padding:27px 28px;background:#061e27ed;color:var(--cream);text-align:center;max-width:92vw;width:390px;box-shadow:0 12px 78px #03222a59}
@@ -68,6 +69,8 @@ label,.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-w
 @media(max-width:1090px){#hull{top:max(79px,calc(env(safe-area-inset-top) + 56px))}}
 @media(max-width:560px){#intro .row{gap:7px}#intro #battle{padding:12px 17px}}
 @media(max-height:500px){#hull{width:242px;left:var(--pad);transform:none;top:75px}#wreck{padding:14px}}
+@media (min-width:950px) and (pointer:fine){#hull{top:auto;bottom:max(18px,env(safe-area-inset-bottom));left:var(--pad);transform:none;width:min(344px,29vw)}}
+@media (orientation:portrait) and (min-height:640px){#hull{top:auto;bottom:max(182px,calc(env(safe-area-inset-bottom) + 171px));width:min(318px,89vw)}body:not(.opening) #notice{bottom:auto;top:66px;padding:9px 16px;font-size:13px}}
 </style></head>
 <body>
 <picture id="cover"><source media="(orientation:portrait)" srcset="vertical.jpg"><img id="still" alt="" src="harbor.jpg"></picture><div id="shade"></div>
@@ -81,7 +84,7 @@ label,.label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-w
 <main id="intro"><div class="label">A film and a place to visit &nbsp; / &nbsp; 01:36</div>
 <h1>The town that<br>draws <i>whales.</i></h1>
 <div class="row"><button id="watch" class="hot">Watch film</button><button id="go">Explore Orra &nbsp; ↗</button><button id="battle">Survival</button></div></main>
-<canvas id="hull" hidden width="1032" height="309" aria-label="Hull integrity, survival time and counter-rams"></canvas>
+<canvas id="hull" hidden width="1032" height="309" aria-label="Hull integrity, survival time and boats sunk"></canvas>
 <section id="wreck" hidden><div class="label">Orra &nbsp; / &nbsp; Survival</div><h2>Lost at sea</h2><p id="scorecard"></p><div class="row"><button id="replay" class="hot">Try again</button><button id="relax">Free sail</button></div></section>
 <div id="controls" hidden><button id="context" class="hot">Sail</button><button id="view">View</button><button id="passage">Whale passage</button></div>
 <div id="pad" hidden><div id="nub"></div></div>
@@ -141,7 +144,7 @@ function bellSound(){
 $('sound').onclick=()=>{quiet=!quiet;sound();if(!quiet&&mode==='live')ambience()};
 film.onvolumechange=()=>{if(mode==='watch'&&film.muted!==quiet){quiet=film.muted;sound()}};
 function enter(next){
- $('hull').hidden=$('wreck').hidden=true;
+ $('hull').hidden=$('wreck').hidden=true;pennants(null);
  document.body.classList.remove('opening');
  if(mode==='watch'&&next!=='watch'){resume=!film.paused;film.pause()}
  if(mode==='live'&&next!=='live'){window.Orra?.pause();music.pause();actx?.suspend().catch(()=>{})}
@@ -205,7 +208,7 @@ $('go').onclick=()=>drawer(`<h2>Explore Orra</h2><p>Take the red sail up the sea
 
 function places(){
  drawer(`<h2>Orra</h2><p>Drag to look. Use WASD, arrows or the thumb pad to move. E interacts. Shift moves faster. C changes the view.</p>
- <p class="mini">In Survival, turn away from incoming boats or drive your bow into them at speed. A counter stuns your rival and limits damage. Your hull can take 10–12 separate hits before sinking. Opening Places pauses the run.</p>
+ <p class="mini">In Survival, turn away from incoming boats or drive your bow into them at speed. Rivals have 100 HP. Two clean rams or three weaker bow hits sink one. Aim for the side at speed. New challengers sail in. Your hull can take 10–12 separate hits before sinking. Opening Places pauses the run.</p>
  <span class="label">Close up</span><div class="row"><button data-place="sketch">Watch the artist</button><button data-place="iris">Whale’s eye</button><button data-place="harbor">Harbor view</button><button data-place="shoals">Clear shallows</button></div>
  <span class="label">By water</span><div class="row"><button class="hot" data-place="sail">Sail up the sea</button><button data-place="survival" class="raceLaunch">Survival</button><button data-place="ride">Ride the ferry</button><button data-place="upper">High landing</button><button data-place="glass">Whale window</button><button data-place="reef">Swim with the whale</button></div>
  <span class="label">By land</span><div class="row"><button data-place="court">Walk the town</button><button data-place="market">Market walk</button><button data-place="pier">Lower pier</button><button data-place="bell">Bell arch</button><button data-place="roof">Lookout</button><button data-place="chalk">Draw on slate</button></div>
@@ -225,7 +228,7 @@ async function visit(place){
  }
  if(!loader){
   loader=new Promise((ok,fail)=>{
-   const s=document.createElement('script');s.src='orra.js?v=survival1';s.onload=()=>Promise.resolve(window.OrraBoot).then(()=>window.Orra?ok():fail(),fail);s.onerror=fail;
+   const s=document.createElement('script');s.src='orra.js?v=regatta2';s.onload=()=>Promise.resolve(window.OrraBoot).then(()=>window.Orra?ok():fail(),fail);s.onerror=fail;
    setTimeout(()=>document.head.appendChild(s),48)
   })
  }
@@ -254,9 +257,10 @@ function race(g,hit,photo=false,look=0){
  const over=g?.phase==='lost';
  loss.hidden=!over;raceHud.hidden=!g||photo||over;
  $('pad').hidden=mode!=='live'||!!(g&&g.phase!=='race');
+ if(!g||over||photo)pennants(null);
  if(!g)return;
  if(over){
-  const summary=clockText(g.time)+' afloat  ·  '+g.rams+' counter'+(g.rams===1?'':'s')+'  ·  Best '+clockText(g.best);
+  const summary=clockText(g.time)+' afloat  ·  '+g.sunk+' sunk'+'  ·  Best '+clockText(g.best);
   if($('scorecard').textContent!==summary)$('scorecard').textContent=summary;
   return
  }
@@ -278,11 +282,11 @@ function race(g,hit,photo=false,look=0){
  }
  box(168,14,1,33,0,'#fffae43a');
  text('AFLOAT',185,22,10,'#b4cecb');text(clockText(g.time),184,45,20,cream);
- text('COUNTERS',263,22,10,'#b4cecb');text(String(g.rams),291,45,20,gold,'center');
+ text('SUNK',275,22,10,'#b4cecb');text(String(g.sunk),291,45,20,gold,'center');
  let label='',color=cream;
  if(g.phase==='sinking'){label='Taking on water';color=red}
  else if(window.Orra?.still){label='Paused'}
- else if(hurt){label=(hit.ram?'Counter-ram':'Hull struck')+'   −'+hit.damage+'%';color=hit.ram?gold:red}
+ else if(hurt){label=hit.finish?(hit.j?'Swift sunk':'Crown sunk'):hit.ram?((hit.power>.62?'Direct hit':'Bow hit')+'   −'+hit.dealt+' HP'):'Hull struck   −'+hit.damage+'%';color=hit.ram?gold:red}
  else if(g.range<2.1){
   const a=g.alert;
   label=(Math.cos(a)<-.58?'Boat astern':Math.cos(a)>.8?'Boat ahead':Math.sin(a)<0?'Boat to port':'Boat to starboard');color=gold
@@ -303,7 +307,14 @@ function strike(hit){
   e.gain.exponentialRampToValueAtTime(.0001,t+d+w);
   n.connect(e);e.connect(hitGain);n.start(t+d);n.stop(t+d+w+.01)
  }
- const dur=hit.down?3.84:1.04,n=actx.createBufferSource(),buf=actx.createBuffer(1,Math.floor(actx.sampleRate*dur),actx.sampleRate),x=buf.getChannelData(0);
+ if(hit.finish){
+  for(const [f,d] of [[587.33,.08],[880,.21],[1174.66,.35]]){
+   const n=actx.createOscillator(),e=actx.createGain();n.frequency.value=f;
+   e.gain.setValueAtTime(.001,t+d);e.gain.linearRampToValueAtTime(.078,t+d+.008);e.gain.exponentialRampToValueAtTime(.0001,t+d+1.35);
+   n.connect(e);e.connect(hitGain);n.start(t+d);n.stop(t+d+1.4)
+  }
+ }
+ const dur=hit.down||hit.finish?3.84:1.04,n=actx.createBufferSource(),buf=actx.createBuffer(1,Math.floor(actx.sampleRate*dur),actx.sampleRate),x=buf.getChannelData(0);
  let p=0;for(let i=0;i<x.length;i++){
   const q=i/actx.sampleRate;
   p=p*.78+(Math.random()-.5)*.51;
@@ -315,7 +326,81 @@ $('battle').onclick=$('replay').onclick=()=>visit('survival');
 $('relax').onclick=()=>visit('sail');
 
 
-window.host={race,strike,notice,active:()=>mode==='live',bellSound,menu:places,covered:()=>!panel.hidden,
+// Screen-space HP pennants. The same compact canvases are used by the
+// native browser HUD and the 4K capture adapter. Keep the meter tied to
+// its real mast, even on the curved, vertical part of the ocean.
+const markers=[0,1].map(i=>{
+ const el=document.createElement('canvas');
+ el.width=504;el.height=204;el.className='rivalHp';el.hidden=true;
+ el.setAttribute('role','img');raceHud.before(el);
+ return {el,ink:el.getContext('2d'),rect:[0,0,0,0],old:''}
+});
+function pennants(state,points,film=false){
+ const wide=innerWidth>innerHeight,unit=film?1:wide?Math.min(1,innerHeight/620):.81;
+ const W=film?1280:innerWidth,H=film?720:innerHeight;
+ const foot=!film&&(W>=950&&matchMedia('(pointer:fine)').matches||!wide&&H>=640);
+ const top=film?7:foot?(wide?14:76):wide?(W<=1090?76:19):157;
+ const panel=film||foot?[-1,-1,0]:H<=500?[0,278,145]:[W*.5-176,W*.5+176,top+103];
+ const placed=[];
+ markers.forEach((m,i)=>{
+  const pt=points?.[i],f=state?.rivals[i],canShow=pt&&f&&f.sink<2.1&&!state.sink;
+  let hidden=!canShow;
+  if(!hidden){
+   let [u,v,z,dist]=pt;
+   const alpha=Math.min(1,Math.max(0,((film?86:190)-dist)*(film?.067:.023)))*(1-Math.max(0,Math.min(1,(f.sink-1.6)*2)))*Math.min(1,f.arrival*1.1);
+   const fac=unit*(film?1.12:1)*Math.max(film?.86:.78,Math.min(1,1.1-(dist-18)*.005));
+   const w=168*fac,h=68*fac;
+   if(z<0||z>1||u<-.105||u>1.105||v>1.01||alpha<=0||dist>(film?86:190))hidden=true;
+   else{
+    const clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
+    let x=clamp(u*W-w*.5,2,W-w-2),y=clamp(v*H-h-6,top-(state.age-f.flash<1.38?0:h*.34),H-h-6);
+    if(film&&x<423)y=Math.min(476,y);
+    if(foot&&(!wide||x<386))y=Math.min(y,H-(wide?124:274)-h);
+    if(foot&&!wide)y=Math.max(66-h*.25,y);
+    if(x+w>panel[0]&&x<panel[1])y=Math.max(y,panel[2]+2);
+    if(!film&&wide&&(W>1090||foot)&&(x<187||x+w>W-328))y=Math.max(y,82-h*.33);
+    for(const p of placed){
+     if(x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y)y=p.y+p.h+1;
+    }
+    placed.push({x,y,w,h});
+    const s=state.age-f.flash,dmg=f.previous-f.hp;
+    const label=!f.hp?'SUNK':f.hp+' HP';
+    const hit=s<1.38;
+    const chip=Math.max(0,Math.min(1,1-(s-.21)/.52));
+    const key=[f.hp,Math.round(100*chip),hit,dmg,alpha].join(':');
+    if(m.old!==key){
+     m.old=key;
+     m.el.setAttribute('aria-label',(i?'Swift':'Crown')+' '+label);
+     const ctx=m.ink;ctx.setTransform(3,0,0,3,0,0);ctx.clearRect(0,0,168,68);
+     ctx.globalAlpha=alpha;
+     const round=(x,y,w,h,r,c)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()};
+     const text=(x,y,c,size,str)=>{ctx.fillStyle=c;ctx.textAlign='center';ctx.font='bold '+size+'px "Segoe UI",sans-serif';ctx.fillText(str,x,y)};
+     const fill=f.hp>50?'#ff775b':f.hp>22?'#ffaf55':'#f65945';
+     if(hit&&f.hp){
+      round(51,0,66,23,10,'#0a1f29');text(84,17,'#ffe29b',17,'−'+dmg);
+     }
+     round(9,25,150,33,10,hit?'#ffe199':'#fff3d4b8');
+     round(10,26,148,31,9,'#061d27');
+     if(f.hp){
+      round(18,36,72,11,3,'#3b5055');
+      if(chip)round(18,36,72*(f.hp+dmg*chip)/100,11,3,'#fff4c9');
+      round(18,36,Math.max(1.65,72*f.hp/100),11,3,fill);
+      text(122,47,'#fff8e4',15,label)
+     }else text(84,48,'#ffdc81',18,label);
+     ctx.fillStyle=hit?'#ffda86':'#fff0d4';
+     ctx.beginPath();ctx.moveTo(77,58);ctx.lineTo(91,58);ctx.lineTo(84,65);ctx.fill();
+    }
+    m.rect=[x/W,1-(y+h)/H,w/W,h/H];
+    if(!film)m.el.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+fac+')';
+   }
+  }
+  if(hidden)m.rect=[0,0,0,0];
+  m.el.hidden=hidden||film;
+ });
+}
+
+
+window.host={race,strike,markers,pennants,notice,active:()=>mode==='live',bellSound,menu:places,covered:()=>!panel.hidden,
  controls:(a,b,c)=>{for(let [id,v] of [['context',a],['view',b],['passage',c]]){let el=$(id);if(el.textContent!==v)el.textContent=v;el.hidden=!v}},
  place:(t,h)=>{if(loops)loops.frequency.setTargetAtTime(h,actx.currentTime,.37)}};
 </script></body></html>

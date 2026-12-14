@@ -10,7 +10,9 @@ Choose **Explore Orra** and **Sail up the sea** to take the helm. Steer with A a
 
 ## Survival
 
-Choose **Survival** on the home screen. Two rival boats try to ram your red sailboat. Dodge them or drive your bow into a rival at speed to stun it. The hull lasts 10–12 separate impacts. Early hits cost fenders, heavier damage tears out rails and planks, and a breached hull takes on water.
+Choose **Survival** on the home screen. Two rivals chase the red sailboat. **Swift** flies ivory sails and **Crown** flies teal. Each starts with **100 HP** above its mast. Drive your bow into the side of a rival at speed. A solid strike deals 34–60 damage, so two strong hits or three lighter ones sink a boat. Speed, angle and how quickly the gap closes all count. Scraping along the side won’t keep dealing damage.
+
+Your hull lasts 10–12 separate impacts. Fenders come loose, planks tear away and the hull slowly settles into the water. When you sink a rival, another sails in from the far channel. The meter tracks your hull, time afloat and boats sunk.
 
 Use W and S to adjust speed and A and D to steer, or use the touch pad. Open **Places** to pause or switch to free sailing. Your best time stays in this browser.
 
